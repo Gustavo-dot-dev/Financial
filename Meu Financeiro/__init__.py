@@ -1,0 +1,1 @@
+"""Aplicação Meu Financeiro."""
