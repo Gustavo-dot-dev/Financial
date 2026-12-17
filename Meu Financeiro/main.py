@@ -118,7 +118,8 @@ h1 { font-weight:800 !important; font-size:2.05rem !important; }
 [data-testid="stDataFrame"] { background:#fff; border:1px solid #b8c4bb; border-radius:12px; color:#17211d; }
 [data-testid="stDataFrame"] *, [data-testid="stTable"] * { color:#17211d; }
 [data-testid="stExpander"] { border-color:#aab8ae !important; }
-[data-testid="stExpander"] summary { color:#17211d !important; font-weight:700; }
+[data-testid="stExpander"] summary { color:#17211d !important; font-weight:700 !important; }
+.st-key-signup_form_container [data-testid="InputInstructions"] > span:first-child { display:none !important; }
 hr { border-color:#b8c4bb; }
 </style>
 """, unsafe_allow_html=True)
@@ -192,7 +193,19 @@ def _password_ok(password: str) -> bool:
 
 
 def _valid_email(email: str) -> bool:
-    return not email or (len(email) <= 254 and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) is not None)
+    if not email:
+        return True
+    if len(email) > 254 or email.count("@") != 1 or any(ch.isspace() for ch in email):
+        return False
+    local_part, domain = email.rsplit("@", 1)
+    # Não restringimos TLD, provedor ou domínio público: aceitamos domínios
+    # personalizados e nomes internos, mas rejeitamos partes vazias e pontos duplicados.
+    return bool(
+        local_part and domain
+        and not local_part.startswith(".") and not local_part.endswith(".")
+        and ".." not in local_part and not domain.startswith(".")
+        and not domain.endswith(".") and ".." not in domain
+    )
 
 
 def _legacy_has_financial_data() -> bool:
@@ -289,14 +302,15 @@ def _show_auth_screen() -> None:
             if login_success:
                 st.rerun()
     with signup_tab:
-        with st.form("signup_form"):
-            display_name = st.text_input("Nome", max_chars=80).strip()
-            new_username = st.text_input("Usuário (3–32 letras, números, ponto, hífen ou sublinhado)", max_chars=32).strip().lower()
-            email = st.text_input("E-mail (opcional)", max_chars=254).strip()
-            new_password = st.text_input("Senha (mínimo 12 caracteres)", type="password", max_chars=128)
-            confirm_password = st.text_input("Confirme a senha", type="password", max_chars=128)
-            setup_token = st.text_input("Token de configuração (se solicitado pelo administrador)", type="password", max_chars=256)
-            create = st.form_submit_button("Criar conta", type="primary")
+        with st.container(key="signup_form_container"):
+            with st.form("signup_form"):
+                display_name = st.text_input("Nome", max_chars=80).strip()
+                new_username = st.text_input("Usuário (3–32 letras, números, ponto, hífen ou sublinhado)", max_chars=32).strip().lower()
+                email = st.text_input("E-mail (opcional)", max_chars=254).strip()
+                new_password = st.text_input("Senha (mínimo 12 caracteres)", type="password", max_chars=128)
+                confirm_password = st.text_input("Confirme a senha", type="password", max_chars=128)
+                setup_token = st.text_input("Token de configuração (se solicitado pelo administrador)", type="password", max_chars=256)
+                create = st.form_submit_button("Criar conta", type="primary")
         if create:
             if not display_name or len(display_name) > 80:
                 st.error("Informe um nome válido (até 80 caracteres).")
