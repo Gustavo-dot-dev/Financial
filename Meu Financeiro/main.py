@@ -119,7 +119,7 @@ h1 { font-weight:800 !important; font-size:2.05rem !important; }
 [data-testid="stDataFrame"] *, [data-testid="stTable"] * { color:#17211d; }
 [data-testid="stExpander"] { border-color:#aab8ae !important; }
 [data-testid="stExpander"] summary { color:#17211d !important; font-weight:700 !important; }
-.st-key-signup_form_container [data-testid="InputInstructions"] > span:first-child { display:none !important; }
+[data-testid="InputInstructions"] > span:first-child { display:none !important; }
 hr { border-color:#b8c4bb; }
 </style>
 """, unsafe_allow_html=True)
