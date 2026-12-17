@@ -44,4 +44,3 @@ Os backups automáticos diários são disparados quando o usuário acessa o app 
 SQLite em arquivos locais é apropriado para uma instância de baixa concorrência com disco persistente. Alta disponibilidade, múltiplas instâncias ou maior concorrência exigem outra arquitetura, como PostgreSQL.
 Publicação
 O GitHub guarda o código, não o banco privado. Veja o guia de implantação antes de publicar. Não considere o disco local do Streamlit Community Cloud armazenamento persistente para dados financeiros. Use um host com volume persistente, acesso restrito, HTTPS e backups externos testados.
-
