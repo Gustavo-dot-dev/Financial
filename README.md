@@ -16,9 +16,9 @@ Instalar e executar
 Requer Python 3.10 ou mais recente. Na pasta do projeto:
 Bash
 python -m venv .venv
-# Linux/macOS:
+Linux/macOS:
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
+Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 streamlit run app/main.py
 streamlit run main.py também funciona como atalho. Para desenvolver com dados descartáveis, copie .env.example, ajuste os caminhos para uma pasta de teste e carregue as variáveis antes de iniciar. Não use um banco real para testar operações destrutivas.
