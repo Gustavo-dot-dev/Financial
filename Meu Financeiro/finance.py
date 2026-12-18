@@ -7,7 +7,7 @@ from datetime import date
 
 
 def ensure_schema(conn: sqlite3.Connection) -> None:
-    """Adiciona estruturas novas sem remover ou reescrever registros antigos."""
+    """Adiciona estruturas e normaliza o tipo legado sem apagar lançamentos."""
     conn.executescript("""
     CREATE TABLE IF NOT EXISTS transfers (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -67,6 +67,8 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE transactions ADD COLUMN is_recurring INTEGER NOT NULL DEFAULT 0")
     if "recurrence" not in cols:
         conn.execute("ALTER TABLE transactions ADD COLUMN recurrence TEXT NOT NULL DEFAULT ''")
+    # Registros antigos permanecem íntegros, mas passam a ser despesas comuns.
+    conn.execute("UPDATE transactions SET kind='Despesa' WHERE kind='Inesperado'")
 
 
 def _valid_iso_date(value: str) -> bool:
