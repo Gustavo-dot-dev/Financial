@@ -1,4 +1,4 @@
-from __future__ import annotations
+rom __future__ import annotations
 
 import base64
 import hashlib
@@ -22,7 +22,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from app.finance import add_investment_operation, add_transfer, ensure_schema, investment_operations, save_goal, save_portfolio_snapshot, transfer_net_by_account, upsert_budget
+from app.finance import add_investment_operation, add_transfer, cancel_recurrence_series, create_recurrence_series, ensure_schema, generate_active_recurrences, investment_operations, remove_transactions, save_goal, save_portfolio_snapshot, transfer_net_by_account, update_recurrence_series, upsert_budget
 from app.reporting import csv_bytes, excel_bytes, pdf_bytes
 
 try:
@@ -521,6 +521,7 @@ def init_db() -> None:
             if column not in holdings_columns:
                 conn.execute(f"ALTER TABLE holdings ADD COLUMN {column} {definition}")
         ensure_schema(conn)
+        generate_active_recurrences(conn, from_date=date.today())
 
 
 
@@ -576,8 +577,31 @@ TRANSLATIONS.update({
     "Filtrar por conta":"Filter by account", "Ordenar por":"Sort by", "Data (mais recente)":"Date (newest)",
     "Data (mais antiga)":"Date (oldest)", "Valor (maior)":"Amount (highest)", "Valor (menor)":"Amount (lowest)",
     "Recorrente":"Recurring", "Frequência":"Frequency", "Mensal":"Monthly", "Semanal":"Weekly", "Anual":"Yearly",
+    "Quinto dia útil":"Fifth business day", "Último dia útil":"Last business day", "Data do mês":"Day of month",
+    "Regra mensal":"Monthly rule", "Gerenciar recorrências":"Manage recurring series", "Selecione uma recorrência":"Select a recurring series",
+    "Salvar série":"Save series", "Encerrar recorrência":"End recurrence", "Data final":"End date",
+    "Programados próximos 30 dias":"Scheduled in the next 30 days", "Receitas programadas":"Scheduled income",
+    "Despesas programadas":"Scheduled expenses", "Nenhum lançamento programado para os próximos 30 dias.":"No transactions scheduled for the next 30 days.",
+    "Não devem ser criados lançamentos após a data final.":"No transactions should be created after the end date.",
+    "A regra de dia útil só está disponível para recorrência mensal.":"Business-day rules are available only for monthly recurrence.",
+    "Encerre as recorrências ativas desta conta antes de removê-la.":"End this account's active recurring series before removing it.",
+    "A conta não poderá ser removida enquanto houver transferências ou recorrências ativas vinculadas. Lançamentos comuns permanecerão no histórico.":"An account cannot be removed while linked transfers or active recurring series exist. Regular transactions remain in the history.",
     "Agendada":"Scheduled", "Salvar alterações":"Save changes", "Lançamento atualizado.":"Transaction updated.",
     "Nenhuma movimentação encontrada com esses filtros.":"No activity found for these filters.", "Origem":"From", "Destino":"To",
+    "A data final é inclusiva. Dias úteis excluem fins de semana e feriados nacionais; para datas mensais, a primeira ocorrência calculada será igual ou posterior à data inicial.":"The end date is inclusive. Business days exclude weekends and national holidays; for monthly business-day rules, the first occurrence is on or after the start date.",
+    "A data final é inclusiva. Não devem ser criados lançamentos após a data final. Dias úteis excluem fins de semana e feriados nacionais; para regras de dia útil, a primeira ocorrência calculada será igual ou posterior à data inicial.":"The end date is inclusive. No transactions should be created after the end date. Business days exclude weekends and national holidays; for business-day rules, the first occurrence is on or after the start date.",
+    "A data inicial de uma nova recorrência não pode estar no passado.":"The start date of a new recurring series cannot be in the past.",
+    "A data final não pode ser anterior à data inicial.":"The end date cannot be before the start date.",
+    "Recorrência criada e lançamentos programados até a data final.":"Recurring series created and transactions scheduled through the end date.",
+    "Esta edição altera somente a ocorrência selecionada; a série e as demais datas permanecem intactas.":"This edit changes only the selected occurrence; the series and other dates remain unchanged.",
+    "A data da ocorrência não pode ultrapassar a data final da série.":"The occurrence date cannot be later than the series end date.",
+    "Confirmo excluir lançamentos avulsos e cancelar ocorrências futuras selecionadas; registros já realizados serão preservados.":"I confirm deleting standalone transactions and cancelling selected future occurrences; completed entries will be preserved.",
+    "Lançamentos avulsos removidos: {deleted}; ocorrências futuras canceladas: {cancelled}.":"Standalone transactions removed: {deleted}; future occurrences cancelled: {cancelled}.",
+    "Lançamentos recorrentes já realizados foram preservados.":"Completed recurring transactions were preserved.",
+    "Alterações recalculam somente ocorrências futuras não editadas. Lançamentos já realizados são mantidos.":"Changes recalculate only future occurrences that were not individually edited. Completed transactions are preserved.",
+    "Série atualizada; o histórico foi preservado.":"Series updated; transaction history was preserved.",
+    "Confirmo encerrar esta série e cancelar apenas ocorrências futuras.":"I confirm ending this series and cancelling future occurrences only.",
+    "Série encerrada; lançamentos já realizados foram mantidos.":"Series ended; completed transactions were preserved.",
     "Valor da transferência (R$)":"Transfer amount (BRL)", "Descrição da transferência":"Transfer description",
     "Registrar transferência":"Record transfer", "Transferência registrada sem contabilizar como receita ou despesa.":"Transfer recorded without counting it as income or expense.",
     "Histórico de transferências":"Transfer history", "Conta de origem":"Source account", "Conta de destino":"Destination account",
@@ -770,8 +794,9 @@ def load_transactions() -> pd.DataFrame:
     with db() as conn:
         return pd.read_sql_query("""
         SELECT t.id, t.description, t.amount, t.kind, t.category, t.account_id, a.name AS account, t.tx_date, t.notes,
-               t.is_recurring, t.recurrence
-        FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id ORDER BY t.tx_date DESC, t.id DESC
+               t.is_recurring, t.recurrence, t.recurrence_series_id, t.recurrence_occurrence_date, t.recurrence_override
+        FROM transactions t LEFT JOIN accounts a ON a.id=t.account_id
+        WHERE COALESCE(t.recurrence_cancelled,0)=0 ORDER BY t.tx_date DESC, t.id DESC
         """, conn)
 
 
@@ -938,6 +963,24 @@ if page == "Visão geral":
         show["category"] = show.category.map(tr_category)
         show["kind"] = show.kind.map(tr)
         st.dataframe(show[["tx_date", "description", "category", "account", "kind", "Valor"]].rename(columns={"tx_date":tr("Data"), "description":tr("Descrição"), "category":tr("Categoria"), "account":tr("Conta"), "kind":tr("Tipo"), "Valor":tr("Valor (R$)")}), hide_index=True, width="stretch")
+    scheduled_30 = txs[(txs.tx_date.astype(str) > today.isoformat()) & (txs.tx_date.astype(str) <= (today + timedelta(days=30)).isoformat())].copy() if not txs.empty else txs
+    st.subheader(tr("Programados próximos 30 dias"))
+    if scheduled_30.empty:
+        st.info(tr("Nenhum lançamento programado para os próximos 30 dias."))
+    else:
+        forecast_income = float(scheduled_30.loc[scheduled_30.kind == "Receita", "amount"].sum())
+        forecast_expense = float(scheduled_30.loc[scheduled_30.kind == "Despesa", "amount"].sum())
+        forecast_left, forecast_right = st.columns(2)
+        forecast_left.metric(tr("Receitas programadas"), money(forecast_income))
+        forecast_right.metric(tr("Despesas programadas"), money(forecast_expense))
+        scheduled_30["kind_label"] = scheduled_30.kind.map(tr)
+        scheduled_30["date_label"] = pd.to_datetime(scheduled_30.tx_date)
+        forecast_daily = scheduled_30.groupby(["date_label", "kind_label"], as_index=False)["amount"].sum()
+        fig = px.bar(forecast_daily, x="date_label", y="amount", color="kind_label", barmode="group",
+                     color_discrete_map={tr("Receita"):"#138a63", tr("Despesa"):"#e6a23c"})
+        fig.update_layout(margin=dict(l=0,r=0,t=8,b=0), height=280, plot_bgcolor="white", paper_bgcolor="white",
+                          legend_title_text="", xaxis_title="", yaxis_title=tr("Valor (R$)"), font_color="#33413c")
+        st.plotly_chart(fig, width="stretch")
     if holdings.shape[0] > 0:
         st.subheader(tr("Carteira acompanhada"))
         vals = []
@@ -951,36 +994,58 @@ elif page == "Lançamentos":
     section_header(tr("MOVIMENTAÇÕES"), tr("Lançamentos"), tr("Registre receitas e despesas."))
     st.caption(tr("As movimentações futuras são agendadas e não entram no saldo atual."))
     with st.expander(tr("＋ Novo lançamento"), expanded=True):
-        with st.form("add_tx", clear_on_submit=True):
-            a,b,c = st.columns(3)
-            description = a.text_input(tr("Descrição"), placeholder=tr("Ex.: supermercado"), max_chars=200)
-            kind_choices = ["Despesa", "Receita"]
-            kind_labels = {tr(value): value for value in kind_choices}
-            kind = kind_labels[b.selectbox(tr("Tipo"), list(kind_labels))]
-            amount = c.number_input(tr("Valor (R$)"), min_value=0.01, step=10.0, format="%.2f")
-            d,e,f = st.columns(3)
-            category = d.text_input(tr("Categoria"), placeholder=tr("Ex.: alimentação"), max_chars=100)
-            account_options = {int(r.id): r.name for r in accounts.itertuples()} if not accounts.empty else {}
-            account_id = e.selectbox(tr("Conta"), list(account_options), format_func=lambda x: tr(account_options[x])) if account_options else None
-            tx_date = f.date_input(tr("Data"), value=today)
-            notes = st.text_input(tr("Observações (opcional)"), max_chars=1000)
-            recurring = st.checkbox(tr("Recorrente"))
-            frequency_labels = {tr("Mensal"):"Mensal", tr("Semanal"):"Semanal", tr("Anual"):"Anual"}
-            frequency = st.selectbox(tr("Frequência"), list(frequency_labels)) if recurring else ""
-            submitted = st.form_submit_button(tr("Salvar lançamento"), type="primary")
-            if submitted:
-                if not description.strip():
-                    st.error(tr("Informe uma descrição."))
-                elif not category.strip():
-                    st.error(tr("Informe uma categoria."))
-                elif account_id is None:
-                    st.error(tr("Cadastre uma conta antes de adicionar lançamentos."))
-                else:
+        form_instance = int(st.session_state.get("add_tx_instance", 0))
+        a,b,c = st.columns(3)
+        description = a.text_input(tr("Descrição"), placeholder=tr("Ex.: supermercado"), max_chars=200, key=f"add_tx_description_{form_instance}")
+        kind_choices = ["Despesa", "Receita"]
+        kind_labels = {tr(value): value for value in kind_choices}
+        kind = kind_labels[b.selectbox(tr("Tipo"), list(kind_labels), key=f"add_tx_kind_{form_instance}")]
+        amount = c.number_input(tr("Valor (R$)"), min_value=0.01, step=10.0, format="%.2f", key=f"add_tx_amount_{form_instance}")
+        d,e,f = st.columns(3)
+        category = d.text_input(tr("Categoria"), placeholder=tr("Ex.: alimentação"), max_chars=100, key=f"add_tx_category_{form_instance}")
+        account_options = {int(r.id): r.name for r in accounts.itertuples()} if not accounts.empty else {}
+        account_id = e.selectbox(tr("Conta"), list(account_options), format_func=lambda x: tr(account_options[x]), key=f"add_tx_account_{form_instance}") if account_options else None
+        tx_date = f.date_input(tr("Data"), value=today, key=f"add_tx_date_{form_instance}")
+        notes = st.text_input(tr("Observações (opcional)"), max_chars=1000, key=f"add_tx_notes_{form_instance}")
+        recurring_col, fifth_col = st.columns(2)
+        recurring = recurring_col.checkbox(tr("Recorrente"), key=f"add_tx_recurring_{form_instance}")
+        fifth_business_day = fifth_col.checkbox(tr("Quinto dia útil"), key=f"add_tx_fifth_business_day_{form_instance}")
+        frequency_labels = {tr("Mensal"):"Mensal", tr("Semanal"):"Semanal", tr("Anual"):"Anual"}
+        frequency = "Mensal" if fifth_business_day else (frequency_labels[st.selectbox(tr("Frequência"), list(frequency_labels), key=f"add_tx_frequency_{form_instance}")] if recurring and not fifth_business_day else "")
+        last_business_day = False
+        if recurring and not fifth_business_day and frequency == "Mensal":
+            last_business_day = st.checkbox(tr("Último dia útil"), key=f"add_tx_last_business_day_{form_instance}")
+        recurring_enabled = recurring or fifth_business_day
+        date_rule = "fifth_business_day" if fifth_business_day else ("last_business_day" if last_business_day else "fixed")
+        end_date = st.date_input(tr("Data final"), value=tx_date + timedelta(days=365), key=f"add_tx_end_date_{form_instance}") if recurring_enabled else None
+        if recurring_enabled:
+            st.caption(tr("A data final é inclusiva. Não devem ser criados lançamentos após a data final. Dias úteis excluem fins de semana e feriados nacionais; para regras de dia útil, a primeira ocorrência calculada será igual ou posterior à data inicial."))
+        submitted = st.button(tr("Salvar lançamento"), type="primary", key=f"save_add_tx_{form_instance}")
+        if submitted:
+            if not description.strip():
+                st.error(tr("Informe uma descrição."))
+            elif not category.strip():
+                st.error(tr("Informe uma categoria."))
+            elif account_id is None:
+                st.error(tr("Cadastre uma conta antes de adicionar lançamentos."))
+            elif recurring_enabled and tx_date < today:
+                st.error(tr("A data inicial de uma nova recorrência não pode estar no passado."))
+            elif recurring_enabled and end_date < tx_date:
+                st.error(tr("A data final não pode ser anterior à data inicial."))
+            else:
+                try:
                     with db() as conn:
-                        conn.execute("INSERT INTO transactions(description,amount,kind,category,account_id,tx_date,notes,is_recurring,recurrence) VALUES(?,?,?,?,?,?,?,?,?)",
-                                     (description.strip(), amount, kind, category.strip(), account_id, tx_date.isoformat(), notes.strip(), int(recurring), frequency_labels.get(frequency, "")))
-                    st.success(tr("Lançamento salvo."))
+                        if recurring_enabled:
+                            create_recurrence_series(conn, description, amount, kind, category, account_id,
+                                                     tx_date.isoformat(), end_date.isoformat(), frequency,
+                                                     date_rule=date_rule, notes=notes)
+                        else:
+                            conn.execute("INSERT INTO transactions(description,amount,kind,category,account_id,tx_date,notes,is_recurring,recurrence) VALUES(?,?,?,?,?,?,?,?,?)",
+                                         (description.strip(), amount, kind, category.strip(), account_id, tx_date.isoformat(), notes.strip(), 0, ""))
+                    st.session_state["add_tx_instance"] = form_instance + 1
                     st.rerun()
+                except ValueError as exc:
+                    st.error(tr(str(exc)))
     st.subheader(tr("Histórico"))
     if txs.empty:
         st.info(tr("Seus lançamentos aparecerão aqui."))
@@ -1026,16 +1091,20 @@ elif page == "Lançamentos":
             rename_map = {"id":tr("ID"), "tx_date":tr("Data"), "description":tr("Descrição"), "kind":tr("Tipo"), "category":tr("Categoria"), "account":tr("Conta")}
             delete_label = tr("Excluir")
             edited = st.data_editor(display[["id", "tx_date", "description", "kind", "category", "account", tr("Recorrente"), tr("Agendada"), tr("Valor (R$)"), delete_label]].rename(columns=rename_map), hide_index=True, width="stretch", disabled=[tr("ID"),tr("Data"),tr("Descrição"),tr("Tipo"),tr("Categoria"),tr("Conta"),tr("Recorrente"),tr("Agendada"),tr("Valor (R$)")], column_config={delete_label:st.column_config.CheckboxColumn(delete_label, help=tr("Marque as linhas que deseja apagar."))})
-            confirm_delete_transactions = st.checkbox("Confirmo a exclusão permanente dos lançamentos selecionados.", key="confirm_delete_transactions")
+            confirm_delete_transactions = st.checkbox(tr("Confirmo excluir lançamentos avulsos e cancelar ocorrências futuras selecionadas; registros já realizados serão preservados."), key="confirm_delete_transactions")
             if st.button(tr("Excluir selecionados"), disabled=not edited[delete_label].any() or not confirm_delete_transactions):
                 ids = edited.loc[edited[delete_label], tr("ID")].astype(int).tolist()
                 with db() as conn:
-                    conn.executemany("DELETE FROM transactions WHERE id=?", [(int(i),) for i in ids])
-                st.success(f"{len(ids)} lançamento(s) excluído(s).")
+                    removal = remove_transactions(conn, ids, today=today)
+                if removal["deleted"] or removal["cancelled"]:
+                    st.success(tr("Lançamentos avulsos removidos: {deleted}; ocorrências futuras canceladas: {cancelled}.").format(**removal))
+                if removal["protected"]:
+                    st.warning(tr("Lançamentos recorrentes já realizados foram preservados."))
                 st.rerun()
             st.markdown("#### " + tr("Editar lançamento"))
             chosen_id = st.selectbox(tr("Selecione uma movimentação para editar"), filtered.id.astype(int).tolist(), format_func=lambda i: f"#{i} · {filtered.loc[filtered.id == i, 'description'].iloc[0]}", key="edit_tx_id")
             selected_tx = txs.loc[txs.id == chosen_id].iloc[0]
+            linked_series = pd.notna(selected_tx.recurrence_series_id)
             with st.form("edit_tx_form"):
                 ea,eb,ec = st.columns(3)
                 new_description = ea.text_input(tr("Descrição"), value=str(selected_tx.description), max_chars=200)
@@ -1049,21 +1118,91 @@ elif page == "Lançamentos":
                 new_account = ee.selectbox(tr("Conta"), acct_ids, index=acct_ids.index(current_acct) if current_acct in acct_ids else 0, format_func=lambda x: tr(account_ids[x])) if acct_ids else None
                 new_date = ef.date_input(tr("Data"), value=date.fromisoformat(str(selected_tx.tx_date)))
                 new_notes = st.text_input(tr("Observações (opcional)"), value=str(selected_tx.notes or ""), max_chars=1000)
-                new_recurring = st.checkbox(tr("Recorrente"), value=bool(selected_tx.is_recurring))
                 freq_options = {tr("Mensal"):"Mensal",tr("Semanal"):"Semanal",tr("Anual"):"Anual"}
                 old_freq = str(selected_tx.recurrence or "Mensal")
                 freq_default = next((i for i,v in enumerate(freq_options.values()) if v == old_freq), 0)
-                new_frequency = st.selectbox(tr("Frequência"), list(freq_options), index=freq_default) if new_recurring else ""
+                if linked_series:
+                    st.caption(tr("Esta edição altera somente a ocorrência selecionada; a série e as demais datas permanecem intactas."))
+                    st.text_input(tr("Recorrente"), value=f"{tr('Sim')} · {tr(old_freq)}", disabled=True)
+                    new_recurring, new_frequency = True, old_freq
+                else:
+                    new_recurring = st.checkbox(tr("Recorrente"), value=bool(selected_tx.is_recurring))
+                    new_frequency = st.selectbox(tr("Frequência"), list(freq_options), index=freq_default) if new_recurring else ""
                 save_edit = st.form_submit_button(tr("Salvar alterações"), type="primary")
             if save_edit:
                 if not new_description.strip() or not new_category.strip() or new_account is None:
                     st.error(tr("Descrição, categoria e conta são obrigatórias."))
                 else:
+                    try:
+                        with db() as conn:
+                            series_end = None
+                            if linked_series:
+                                row = conn.execute("SELECT end_date FROM recurrence_series WHERE id=?", (int(selected_tx.recurrence_series_id),)).fetchone()
+                                series_end = date.fromisoformat(row[0]) if row else None
+                            if linked_series and series_end and new_date > series_end:
+                                raise ValueError("A data da ocorrência não pode ultrapassar a data final da série.")
+                            conn.execute("UPDATE transactions SET description=?,amount=?,kind=?,category=?,account_id=?,tx_date=?,notes=?,is_recurring=?,recurrence=?,recurrence_override=? WHERE id=?",
+                                         (new_description.strip(),new_amount,edit_kind,new_category.strip(),new_account,new_date.isoformat(),new_notes.strip(),int(new_recurring),(old_freq if linked_series else freq_options.get(new_frequency,"")),int(linked_series),int(chosen_id)))
+                        st.success(tr("Lançamento atualizado."))
+                        st.rerun()
+                    except ValueError as exc:
+                        st.error(tr(str(exc)))
+
+    with db() as conn:
+        active_series = conn.execute("SELECT * FROM recurrence_series WHERE active=1 ORDER BY description,id").fetchall()
+    if active_series:
+        with st.expander(tr("Gerenciar recorrências"), expanded=False):
+            series_ids = [int(row["id"]) for row in active_series]
+            series_id = st.selectbox(
+                tr("Selecione uma recorrência"), series_ids,
+                format_func=lambda sid: next(
+                    f"{row['description']} · {tr(row['frequency'] if row['date_rule'] == 'fixed' else ('Quinto dia útil' if row['date_rule'] == 'fifth_business_day' else 'Último dia útil'))} · {tr('Data final')}: {row['end_date']}"
+                    for row in active_series if int(row["id"]) == sid
+                ), key="manage_recurrence_series_id",
+            )
+            series = next(row for row in active_series if int(row["id"]) == int(series_id))
+            series_account_ids = {int(r.id): r.name for r in accounts.itertuples()} if not accounts.empty else {}
+            current_series_account = int(series["account_id"]) if series["account_id"] is not None and int(series["account_id"]) in series_account_ids else (next(iter(series_account_ids), None))
+            frequency_choices = {tr("Mensal"): "Mensal", tr("Semanal"): "Semanal", tr("Anual"): "Anual"}
+            date_rule_choices = {tr("Data do mês"): "fixed", tr("Quinto dia útil"): "fifth_business_day", tr("Último dia útil"): "last_business_day"}
+            frequency_index = list(frequency_choices.values()).index(series["frequency"])
+            st.caption(tr("Alterações recalculam somente ocorrências futuras não editadas. Lançamentos já realizados são mantidos."))
+            ma, mb, mc = st.columns(3)
+            series_description = ma.text_input(tr("Descrição"), value=series["description"], max_chars=200, key=f"series_description_{series_id}")
+            series_kind_map = {tr(value): value for value in ["Receita", "Despesa"]}
+            series_kind = series_kind_map[mb.selectbox(tr("Tipo"), list(series_kind_map), index=list(series_kind_map.values()).index(series["kind"]), key=f"series_kind_{series_id}")]
+            series_amount = mc.number_input(tr("Valor (R$)"), min_value=0.01, value=float(series["amount"]), step=10.0, format="%.2f", key=f"series_amount_{series_id}")
+            md, me, mf = st.columns(3)
+            series_category = md.text_input(tr("Categoria"), value=series["category"], max_chars=100, key=f"series_category_{series_id}")
+            series_account = me.selectbox(tr("Conta"), list(series_account_ids), index=list(series_account_ids).index(current_series_account) if current_series_account in series_account_ids else 0, format_func=lambda x: tr(series_account_ids[x]), key=f"series_account_{series_id}") if series_account_ids else None
+            series_end_date = mf.date_input(tr("Data final"), value=date.fromisoformat(series["end_date"]), key=f"series_end_date_{series_id}")
+            mg, mh = st.columns(2)
+            series_frequency = frequency_choices[mg.selectbox(tr("Frequência"), list(frequency_choices), index=frequency_index, key=f"series_frequency_{series_id}")]
+            if series_frequency == "Mensal":
+                rule_index = list(date_rule_choices.values()).index(series["date_rule"])
+                series_rule = date_rule_choices[mh.selectbox(tr("Regra mensal"), list(date_rule_choices), index=rule_index, key=f"series_rule_{series_id}")]
+            else:
+                series_rule = "fixed"
+            series_notes = st.text_input(tr("Observações (opcional)"), value=series["notes"], max_chars=1000, key=f"series_notes_{series_id}")
+            st.caption(tr("Não devem ser criados lançamentos após a data final."))
+            save_series = st.button(tr("Salvar série"), type="primary", disabled=not series_account_ids, key=f"save_series_{series_id}")
+            if save_series:
+                try:
                     with db() as conn:
-                        conn.execute("UPDATE transactions SET description=?,amount=?,kind=?,category=?,account_id=?,tx_date=?,notes=?,is_recurring=?,recurrence=? WHERE id=?",
-                                     (new_description.strip(),new_amount,edit_kind,new_category.strip(),new_account,new_date.isoformat(),new_notes.strip(),int(new_recurring),freq_options.get(new_frequency,""),int(chosen_id)))
-                    st.success(tr("Lançamento atualizado."))
+                        update_recurrence_series(conn, int(series_id), description=series_description,
+                            amount=series_amount, kind=series_kind, category=series_category,
+                            account_id=series_account, notes=series_notes, frequency=series_frequency,
+                            date_rule=series_rule, end_date=series_end_date.isoformat(), today=today)
+                    st.success(tr("Série atualizada; o histórico foi preservado."))
                     st.rerun()
+                except ValueError as exc:
+                    st.error(tr(str(exc)))
+            confirm_cancel_series = st.checkbox(tr("Confirmo encerrar esta série e cancelar apenas ocorrências futuras."), key=f"confirm_cancel_series_{series_id}")
+            if st.button(tr("Encerrar recorrência"), key=f"cancel_series_{series_id}", disabled=not confirm_cancel_series):
+                with db() as conn:
+                    cancel_recurrence_series(conn, int(series_id), today=today)
+                st.success(tr("Série encerrada; lançamentos já realizados foram mantidos."))
+                st.rerun()
 
 elif page == "Contas":
     section_header(tr("CONTAS"), tr("Contas e saldos"), tr("Cadastre contas bancárias e acompanhe os saldos calculados pelos lançamentos."))
@@ -1159,12 +1298,15 @@ elif page == "Contas":
             st.dataframe(transfer_view, hide_index=True, width="stretch")
         with st.expander(tr("Remover uma conta")):
             del_id = st.selectbox(tr("Conta"), list(account_ids), format_func=lambda x: tr(account_ids[x]), key="del_account")
-            st.warning(tr("A conta não poderá ser removida enquanto houver transferências vinculadas. Lançamentos comuns permanecerão no histórico."))
+            st.warning(tr("A conta não poderá ser removida enquanto houver transferências ou recorrências ativas vinculadas. Lançamentos comuns permanecerão no histórico."))
             confirm_account_delete = st.checkbox(tr("Confirmo remover esta conta."), key="confirm_account_delete")
             if st.button(tr("Remover conta selecionada"), disabled=not confirm_account_delete):
                 with db() as conn:
                     linked = conn.execute("SELECT COUNT(*) FROM transfers WHERE from_account_id=? OR to_account_id=?", (int(del_id),int(del_id))).fetchone()[0]
-                    if linked:
+                    active_recurring = conn.execute("SELECT COUNT(*) FROM recurrence_series WHERE account_id=? AND active=1", (int(del_id),)).fetchone()[0]
+                    if active_recurring:
+                        st.error(tr("Encerre as recorrências ativas desta conta antes de removê-la."))
+                    elif linked:
                         st.error(tr("Não é possível excluir uma conta com transferências registradas. Preserve o histórico ou arquive a conta."))
                     else:
                         conn.execute("DELETE FROM accounts WHERE id=?", (del_id,))
