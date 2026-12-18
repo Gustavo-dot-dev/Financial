@@ -478,7 +478,7 @@ def init_db() -> None:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             description TEXT NOT NULL,
             amount REAL NOT NULL CHECK(amount >= 0),
-            kind TEXT NOT NULL CHECK(kind IN ('Receita','Despesa','Inesperado')),
+            kind TEXT NOT NULL CHECK(kind IN ('Receita','Despesa')),
             category TEXT NOT NULL,
             account_id INTEGER,
             tx_date TEXT NOT NULL,
@@ -528,22 +528,22 @@ def init_db() -> None:
 TRANSLATIONS = {
     "Organização financeira pessoal":"Personal finance organizer", "NAVEGAÇÃO":"NAVIGATION",
     "Visão geral":"Overview", "Lançamentos":"Transactions", "Contas":"Accounts",
-    "Gastos inesperados":"Unexpected expenses", "Ações e investimentos":"Stocks & investments",
+"Ações e investimentos":"Stocks & investments",
     "Dados salvos no arquivo local":"Data is stored in the local file",
     "Limpar dados de demonstração":"Clear demo data", "Apaga todos os lançamentos e posições de exemplo; mantém suas contas.":"Deletes sample transactions and holdings; keeps your accounts.",
     "Exemplos removidos.":"Sample data removed.", "PAINEL FINANCEIRO":"FINANCIAL DASHBOARD",
     "Seu dinheiro, em perspectiva":"Your money at a glance", "Resumo do mês e movimentações recentes.":"Monthly summary and recent activity.",
     "Saldo nas contas":"Account balance", "Receitas no mês":"Income this month", "Gastos no mês":"Expenses this month",
-    "Gastos inesperados":"Unexpected expenses", "Fluxo dos últimos 30 dias":"Cash flow — last 30 days",
+"Fluxo dos últimos 30 dias":"Cash flow — last 30 days",
     "Adicione lançamentos para ver seu fluxo financeiro.":"Add transactions to see your cash flow.",
     "Ainda não há movimentações nos últimos 30 dias.":"There is no activity in the last 30 days yet.",
     "Saldo por conta":"Balance by account", "Cadastre uma conta para acompanhar o saldo.":"Add an account to track its balance.",
     "Conta":"Account", "Saldo":"Balance", "Movimentações recentes":"Recent activity", "Nenhum lançamento cadastrado ainda.":"No transactions have been added yet.",
     "Data":"Date", "Descrição":"Description", "Categoria":"Category", "Tipo":"Type", "Carteira acompanhada":"Tracked portfolio",
     "Ativo":"Asset", "Quantidade":"Quantity", "Preço médio":"Average cost", "Último preço":"Last price", "Indisponível":"Unavailable", "Valor estimado":"Estimated value",
-    "MOVIMENTAÇÕES":"TRANSACTIONS", "Lançamentos":"Transactions", "Registre receitas, despesas comuns e gastos inesperados.":"Record income, regular expenses, and unexpected expenses.",
-    "＋ Novo lançamento":"＋ New transaction", "Ex.: supermercado":"e.g. groceries", "Ex.: Conta salário":"e.g. salary account", "Ex.: alimentação":"e.g. food", "Ex.: conta corrente":"e.g. checking account", "Ex.: PETR4":"e.g. PETR4", "Ex.: Petrobras":"e.g. Petrobras", "Ação / ETF":"Stock / ETF", "Renda fixa":"Fixed income", "Criptoativo":"Crypto asset", "Outro":"Other", "Despesa":"Expense", "Receita":"Income", "Inesperado":"Unexpected",
-    "Valor (R$)":"Amount (BRL)", "Alimentação":"Food", "Moradia":"Housing", "Transporte":"Transportation", "Saúde":"Health", "Educação":"Education", "Lazer":"Leisure", "Salário":"Salary", "Investimentos":"Investments", "Imprevistos":"Unexpected", "Contas":"Accounts", "Outros":"Other",
+    "MOVIMENTAÇÕES":"TRANSACTIONS", "Lançamentos":"Transactions", "Registre receitas e despesas.":"Record income and expenses.",
+    "＋ Novo lançamento":"＋ New transaction", "Ex.: supermercado":"e.g. groceries", "Ex.: Conta salário":"e.g. salary account", "Ex.: alimentação":"e.g. food", "Ex.: conta corrente":"e.g. checking account", "Ex.: PETR4":"e.g. PETR4", "Ex.: Petrobras":"e.g. Petrobras", "Ação / ETF":"Stock / ETF", "Renda fixa":"Fixed income", "Criptoativo":"Crypto asset", "Outro":"Other", "Despesa":"Expense", "Receita":"Income", 
+    "Valor (R$)":"Amount (BRL)", "Alimentação":"Food", "Moradia":"Housing", "Transporte":"Transportation", "Saúde":"Health", "Educação":"Education", "Lazer":"Leisure", "Salário":"Salary", "Investimentos":"Investments", "Contas":"Accounts", "Outros":"Other",
     "Informe uma categoria.":"Enter a category.", "Informe o tipo da conta.":"Enter the account type.",
     "Data":"Date", "Observações (opcional)":"Notes (optional)", "Salvar lançamento":"Save transaction", "Informe uma descrição.":"Enter a description.",
     "Cadastre uma conta antes de adicionar lançamentos.":"Add an account before creating transactions.", "Lançamento salvo.":"Transaction saved.",
@@ -553,10 +553,8 @@ TRANSLATIONS = {
     "CONTAS":"ACCOUNTS", "Contas e saldos":"Accounts and balances", "Cadastre contas bancárias e acompanhe os saldos calculados pelos lançamentos.":"Add accounts and track balances calculated from your transactions.",
     "＋ Adicionar conta":"＋ Add account", "Nome da conta":"Account name", "Conta corrente":"Checking account", "Poupança":"Savings", "Carteira":"Cash wallet", "Corretora":"Brokerage", "Outro":"Other",
     "Saldo inicial (R$)":"Opening balance (BRL)", "Adicionar conta":"Add account", "Nenhuma conta cadastrada.":"No accounts have been added.",
-    "Saldo inicial":"Opening balance", "Saldo atual":"Current balance", "Saldo atual = saldo inicial + receitas − despesas − gastos inesperados. Excluir contas remove a conta, não os lançamentos já registrados.":"Current balance = opening balance + income − expenses − unexpected expenses. Deleting an account removes the account, not its existing transactions.",
+    "Saldo inicial":"Opening balance", "Saldo atual":"Current balance", "Saldo atual = saldo inicial + receitas − despesas. Excluir contas remove a conta, não os lançamentos já registrados.":"Current balance = opening balance + income − expenses. Deleting an account removes the account, not its existing transactions.",
     "Remover uma conta":"Remove an account", "Remover conta selecionada":"Remove selected account", "Conta removida. Lançamentos associados permanecem no histórico sem vínculo de conta.":"Account removed. Related transactions remain in the history without an account link.",
-    "IMPREVISTOS":"UNEXPECTED EXPENSES", "Veja o impacto dos gastos fora do planejado.":"Review the impact of unplanned expenses.", "Total neste mês":"Total this month", "Total registrado":"Total recorded", "Ocorrências":"Entries",
-    "Nenhum gasto inesperado foi registrado. Ao adicionar um lançamento, escolha o tipo “Inesperado”.":"No unexpected expenses recorded. When adding a transaction, choose “Unexpected” as its type.",
     "Por categoria":"By category", "MERCADO":"MARKET", "Acompanhe ativos populares da B3 e sua carteira pessoal.":"Track popular B3 assets and your personal portfolio.",
     "Cotações são obtidas de uma fonte pública externa (Yahoo Finance), podem atrasar ou falhar e não representam recomendação de investimento.":"Quotes come from a public external source (Yahoo Finance), may be delayed or unavailable, and are not investment advice.",
     "Ações populares":"Popular stocks", "Minha carteira":"My portfolio", "Acompanhar ativos da B3":"Track B3 assets", "Lista de ativos":"Asset list",
@@ -697,19 +695,16 @@ Abra **Contas** no menu lateral e escolha **Adicionar conta**. Informe um nome, 
 ### 2. Registre receitas e despesas
 Entre em **Lançamentos**. Preencha a descrição, escolha o tipo, informe o valor e escreva uma categoria. Selecione a conta e a data, depois salve. A categoria também é livre.
 
-### 3. Registre um gasto inesperado
-Use o mesmo formulário de **Lançamentos**, mas escolha **Inesperado** no campo Tipo. Os totais e categorias aparecem em **Gastos inesperados**.
-
-### 4. Confira seu resumo
+### 3. Confira seu resumo
 Em **Visão geral**, acompanhe os saldos, receitas, despesas e movimentações recentes. O saldo de cada conta é calculado a partir do saldo inicial e dos lançamentos associados.
 
-### 5. Acompanhe ativos e cotações
+### 4. Acompanhe ativos e cotações
 Em **Ações e investimentos**, na aba **Ações populares**, adicione um ativo com ticker, nome, mercado (B3 ou EUA) e tipo. Também é possível digitar um ticker próprio na lista de ativos.
 
-### 6. Registre sua carteira
+### 5. Registre sua carteira
 Na aba **Minha carteira**, informe ticker, mercado, tipo, quantidade e preço médio. O preço atual manual, corretora, data da compra e observações são opcionais. Se deixar o preço manual em zero, o app tenta obter a cotação automática.
 
-### 7. Troque o idioma e preserve seus dados
+### 6. Troque o idioma e preserve seus dados
 Use o seletor **Idioma / Language** na barra lateral para alternar entre Português e English. Seus registros ficam no arquivo local `financas.db`; mantenha uma cópia de segurança. O app não se conecta a bancos ou corretoras e não fornece recomendação de investimento.""",
     "en": """### 1. Add your accounts
 Choose **Accounts** in the sidebar, then **Add account**. Enter a name, any account type you prefer, and the opening balance. Account types are free text.
@@ -717,19 +712,16 @@ Choose **Accounts** in the sidebar, then **Add account**. Enter a name, any acco
 ### 2. Record income and expenses
 Open **Transactions**. Enter a description, choose a type, enter the amount, and write a category. Select the account and date, then save. Categories are free text too.
 
-### 3. Record an unexpected expense
-Use the same **Transactions** form, but select **Unexpected** in the Type field. Review totals and categories under **Unexpected expenses**.
-
-### 4. Review your summary
+### 3. Review your summary
 Use **Overview** to see balances, income, expenses, and recent activity. Each account balance is calculated from its opening balance and linked transactions.
 
-### 5. Track assets and quotes
+### 4. Track assets and quotes
 In **Stocks & investments**, open the **Popular stocks** tab and add an asset with its ticker, name, market (B3 or US), and type. You can enter your own ticker in the watchlist as well.
 
-### 6. Record your portfolio
+### 5. Record your portfolio
 In **My portfolio**, enter the ticker, market, type, quantity, and average cost. Manual current price, broker, purchase date, and notes are optional. If manual price is zero, the app attempts to fetch an automatic quote.
 
-### 7. Change language and protect your data
+### 6. Change language and protect your data
 Use the **Idioma / Language** selector in the sidebar to switch between Português and English. Records are stored in the local `financas.db` file; keep a backup. The app does not connect to banks or brokerages and does not provide investment advice."""
 }
 
@@ -867,7 +859,7 @@ with st.sidebar:
     if st.button("Sair", use_container_width=True):
         st.session_state.clear()
         st.rerun()
-    page_keys = ["Visão geral", "Lançamentos", "Contas", "Gastos inesperados", "Ações e investimentos", "Planejamento financeiro", "Relatórios", "Configurações"]
+    page_keys = ["Visão geral", "Lançamentos", "Contas", "Ações e investimentos", "Planejamento financeiro", "Relatórios", "Configurações"]
     page_labels = [tr(item) for item in page_keys]
     if st.session_state.get("navigation") not in page_labels:
         st.session_state["navigation"] = page_labels[0]
@@ -896,17 +888,15 @@ today = date.today()
 month_start = today.replace(day=1)
 month_txs = txs[txs["tx_date"].astype(str).str.startswith(today.strftime("%Y-%m")) & (txs["tx_date"].astype(str) <= today.isoformat())] if not txs.empty else txs
 income_month = float(month_txs.loc[month_txs.kind == "Receita", "amount"].sum()) if not month_txs.empty else 0.0
-expense_month = float(month_txs.loc[month_txs.kind.isin(["Despesa", "Inesperado"]), "amount"].sum()) if not month_txs.empty else 0.0
-unexpected_month = float(month_txs.loc[month_txs.kind == "Inesperado", "amount"].sum()) if not month_txs.empty else 0.0
+expense_month = float(month_txs.loc[month_txs.kind == "Despesa", "amount"].sum()) if not month_txs.empty else 0.0
 cash_total = float(balances["balance"].sum()) if not balances.empty else 0.0
 
 if page == "Visão geral":
     section_header(tr("PAINEL FINANCEIRO"), tr("Seu dinheiro, em perspectiva"), tr("Resumo do mês e movimentações recentes."))
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3 = st.columns(3)
     c1.metric(tr("Saldo nas contas"), money(cash_total))
     c2.metric(tr("Receitas no mês"), money(income_month))
     c3.metric(tr("Gastos no mês"), money(expense_month))
-    c4.metric(tr("Gastos inesperados"), money(unexpected_month))
     left, right = st.columns([1.45, 1])
     with left:
         st.subheader(tr("Fluxo dos últimos 30 dias"))
@@ -922,7 +912,7 @@ if page == "Visão geral":
                 recent["kind_label"] = recent.kind.map(tr)
                 daily = recent.groupby(["date", "kind_label"], as_index=False)["signed"].sum()
                 daily["Valor"] = daily.signed.abs()
-                fig = px.bar(daily, x="date", y="Valor", color="kind_label", barmode="relative", color_discrete_map={tr("Receita"):"#138a63", tr("Despesa"):"#e6a23c", tr("Inesperado"):"#db6868"})
+                fig = px.bar(daily, x="date", y="Valor", color="kind_label", barmode="relative", color_discrete_map={tr("Receita"):"#138a63", tr("Despesa"):"#e6a23c"})
                 fig.update_layout(margin=dict(l=0,r=0,t=8,b=0), height=280, plot_bgcolor="white", paper_bgcolor="white", legend_title_text="", xaxis_title="", yaxis_title="", font_color="#33413c")
                 fig.update_xaxes(showgrid=False)
                 fig.update_yaxes(gridcolor="#eef1ee")
@@ -958,13 +948,13 @@ if page == "Visão geral":
         st.dataframe(pd.DataFrame(vals), hide_index=True, width="stretch")
 
 elif page == "Lançamentos":
-    section_header(tr("MOVIMENTAÇÕES"), tr("Lançamentos"), tr("Registre receitas, despesas comuns e gastos inesperados."))
+    section_header(tr("MOVIMENTAÇÕES"), tr("Lançamentos"), tr("Registre receitas e despesas."))
     st.caption(tr("As movimentações futuras são agendadas e não entram no saldo atual."))
     with st.expander(tr("＋ Novo lançamento"), expanded=True):
         with st.form("add_tx", clear_on_submit=True):
             a,b,c = st.columns(3)
             description = a.text_input(tr("Descrição"), placeholder=tr("Ex.: supermercado"), max_chars=200)
-            kind_choices = ["Despesa", "Receita", "Inesperado"]
+            kind_choices = ["Despesa", "Receita"]
             kind_labels = {tr(value): value for value in kind_choices}
             kind = kind_labels[b.selectbox(tr("Tipo"), list(kind_labels))]
             amount = c.number_input(tr("Valor (R$)"), min_value=0.01, step=10.0, format="%.2f")
@@ -1003,7 +993,7 @@ elif page == "Lançamentos":
         start_date = filt2.date_input(tr("Data inicial"), value=min_date, key="tx_filter_start")
         end_date = filt3.date_input(tr("Data final"), value=max_date, key="tx_filter_end")
         filt4, filt5, filt6 = st.columns(3)
-        kind_labels = {tr(value): value for value in ["Receita", "Despesa", "Inesperado"]}
+        kind_labels = {tr(value): value for value in ["Receita", "Despesa"]}
         kind_display = filt4.multiselect(tr("Filtrar por tipo"), list(kind_labels), default=list(kind_labels))
         categories = sorted(txs.category.dropna().astype(str).unique().tolist())
         selected_categories = filt5.multiselect(tr("Filtrar por categoria"), categories, default=categories, format_func=tr_category)
@@ -1049,7 +1039,7 @@ elif page == "Lançamentos":
             with st.form("edit_tx_form"):
                 ea,eb,ec = st.columns(3)
                 new_description = ea.text_input(tr("Descrição"), value=str(selected_tx.description), max_chars=200)
-                edit_kind_map = {tr(value):value for value in ["Receita","Despesa","Inesperado"]}
+                edit_kind_map = {tr(value):value for value in ["Receita","Despesa"]}
                 edit_kind = edit_kind_map[eb.selectbox(tr("Tipo"), list(edit_kind_map), index=list(edit_kind_map.values()).index(selected_tx.kind))]
                 new_amount = ec.number_input(tr("Valor (R$)"), min_value=0.01, value=float(selected_tx.amount), step=10.0, format="%.2f")
                 ed,ee,ef = st.columns(3)
@@ -1181,45 +1171,12 @@ elif page == "Contas":
                         st.warning(tr("Conta removida. Lançamentos associados permanecem no histórico sem vínculo de conta."))
                         st.rerun()
 
-elif page == "Gastos inesperados":
-    section_header(tr("IMPREVISTOS"), tr("Gastos inesperados"), tr("Veja o impacto dos gastos fora do planejado."))
-    unexpected = txs[txs.kind == "Inesperado"].copy() if not txs.empty else pd.DataFrame()
-    current = unexpected[unexpected.tx_date.astype(str).str.startswith(today.strftime("%Y-%m")) & (unexpected.tx_date.astype(str) <= today.isoformat())] if not unexpected.empty else unexpected
-    total_all = float(unexpected.amount.sum()) if not unexpected.empty else 0
-    total_cur = float(current.amount.sum()) if not current.empty else 0
-    x,y,z = st.columns(3)
-    x.metric(tr("Total neste mês"), money(total_cur))
-    y.metric(tr("Total registrado"), money(total_all))
-    z.metric(tr("Ocorrências"), f"{len(unexpected)}")
-    if unexpected.empty:
-        st.info(tr("Nenhum gasto inesperado foi registrado. Ao adicionar um lançamento, escolha o tipo “Inesperado”."))
-    else:
-        grp = unexpected.groupby("category", as_index=False).amount.sum().sort_values("amount", ascending=False)
-        grp["category"] = grp.category.map(tr_category)
-        a,b = st.columns([1,1])
-        with a:
-            fig=px.pie(grp, values="amount", names="category", hole=.65, color_discrete_sequence=["#087f5b","#e6a23c","#db6868","#7da7a0","#6e8fc7"])
-            fig.update_layout(margin=dict(l=0,r=0,t=10,b=0), height=300, legend_title_text=tr("Categoria"), paper_bgcolor="white", font_color="#33413c")
-            st.plotly_chart(fig, width="stretch")
-        with b:
-            st.markdown("#### " + tr("Por categoria"))
-            for row in grp.itertuples():
-                st.markdown(f"**{html.escape(str(row.category))}** <span style='float:right'>{money(row.amount)}</span>", unsafe_allow_html=True)
-                st.progress(min(float(row.amount / max(total_all, 1)), 1.0))
-        show = unexpected.copy()
-        show["description"] = show.description.map(tr)
-        show["account"] = show.account.map(tr)
-        show["category"] = show.category.map(tr_category)
-        show["tx_date"] = pd.to_datetime(show.tx_date).dt.strftime("%m/%d/%Y" if CURRENT_LANG == "en" else "%d/%m/%Y")
-        show[tr("Valor (R$)")] = show.amount.map(money)
-        st.dataframe(show[["tx_date","description","category","account",tr("Valor (R$)")]].rename(columns={"tx_date":tr("Data"),"description":tr("Descrição"),"category":tr("Categoria"),"account":tr("Conta")}), hide_index=True, width="stretch")
-
 elif page == "Planejamento financeiro":
     section_header("PLANEJAMENTO", tr("Planejamento financeiro"), tr("Defina limites mensais e acompanhe metas de economia."))
     budget_month_date = st.date_input(tr("Mês do orçamento"), value=today.replace(day=1), key="budget_month")
     budget_month = budget_month_date.strftime("%Y-%m")
     period_end = min(today, (budget_month_date.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1))
-    month_actual = txs[(txs.tx_date.astype(str).str.startswith(budget_month)) & (txs.tx_date.astype(str) <= period_end.isoformat()) & txs.kind.isin(["Despesa","Inesperado"])] if not txs.empty else txs
+    month_actual = txs[(txs.tx_date.astype(str).str.startswith(budget_month)) & (txs.tx_date.astype(str) <= period_end.isoformat()) & (txs.kind == "Despesa")] if not txs.empty else txs
     total_actual = float(month_actual.amount.sum()) if not month_actual.empty else 0.0
     with db() as conn:
         budget_rows = conn.execute("SELECT category,limit_amount FROM budgets WHERE month=? ORDER BY category", (budget_month,)).fetchall()
@@ -1337,7 +1294,7 @@ elif page == "Relatórios":
     if period_start>period_end:
         st.error(tr("A data inicial deve ser anterior à data final."))
     else:
-        type_choices={tr(v):v for v in ["Receita","Despesa","Inesperado"]}
+        type_choices={tr(v):v for v in ["Receita","Despesa"]}
         fc1,fc2,fc3=st.columns(3)
         report_types=[type_choices[v] for v in fc1.multiselect(tr("Filtrar por tipo"),list(type_choices),default=list(type_choices))]
         report_categories=sorted(txs.category.dropna().astype(str).unique().tolist()) if not txs.empty else []
@@ -1354,7 +1311,7 @@ elif page == "Relatórios":
                 report_data=report_data.iloc[0:0]
         actual_data=report_data[report_data.tx_date.astype(str)<=today.isoformat()] if not report_data.empty else report_data
         income=float(actual_data.loc[actual_data.kind=="Receita","amount"].sum()) if not actual_data.empty else 0.0
-        expenses=float(actual_data.loc[actual_data.kind.isin(["Despesa","Inesperado"]),"amount"].sum()) if not actual_data.empty else 0.0
+        expenses=float(actual_data.loc[actual_data.kind == "Despesa","amount"].sum()) if not actual_data.empty else 0.0
         savings_rate=(income-expenses)/income if income else 0.0
         mc1,mc2,mc3=st.columns(3)
         mc1.metric(tr("Receitas"),money(income))
@@ -1365,13 +1322,13 @@ elif page == "Relatórios":
         if not actual_data.empty:
             monthly=actual_data.copy()
             monthly["month"]=monthly.tx_date.astype(str).str[:7]
-            monthly["expense"]=monthly.apply(lambda r:float(r.amount) if r.kind in ("Despesa","Inesperado") else 0.0,axis=1)
+            monthly["expense"]=monthly.apply(lambda r:float(r.amount) if r.kind == "Despesa" else 0.0,axis=1)
             monthly["income"]=monthly.apply(lambda r:float(r.amount) if r.kind=="Receita" else 0.0,axis=1)
             trend=monthly.groupby("month",as_index=False)[["income","expense"]].sum()
             fig=px.bar(trend,x="month",y=["income","expense"],barmode="group",title=tr("Comparação entre meses"),labels={"month":tr("Mês"),"value":tr("Valor (R$)"),"variable":tr("Tipo")},color_discrete_map={"income":"#087f5b","expense":"#db6868"})
             fig.update_layout(paper_bgcolor="white",plot_bgcolor="white",margin=dict(l=0,r=0,t=45,b=0),legend_title_text="")
             st.plotly_chart(fig,width="stretch")
-            expense_categories=actual_data[actual_data.kind.isin(["Despesa","Inesperado"])].groupby("category",as_index=False).amount.sum().sort_values("amount",ascending=False)
+            expense_categories=actual_data[actual_data.kind == "Despesa"].groupby("category",as_index=False).amount.sum().sort_values("amount",ascending=False)
             if not expense_categories.empty:
                 c1,c2=st.columns(2)
                 with c1:
@@ -1379,7 +1336,7 @@ elif page == "Relatórios":
                     st.plotly_chart(fig,width="stretch")
                 with c2:
                     st.markdown("#### "+tr("Maiores despesas"))
-                    largest=actual_data[actual_data.kind.isin(["Despesa","Inesperado"])].sort_values("amount",ascending=False).head(10).copy()
+                    largest=actual_data[actual_data.kind == "Despesa"].sort_values("amount",ascending=False).head(10).copy()
                     largest[tr("Valor (R$)")]=largest.amount.map(money)
                     st.dataframe(largest[["tx_date","description","category",tr("Valor (R$)")]].rename(columns={"tx_date":tr("Data"),"description":tr("Descrição"),"category":tr("Categoria")}),hide_index=True,width="stretch")
                 period_days=(period_end-period_start).days+1
@@ -1389,7 +1346,7 @@ elif page == "Relatórios":
                 previous_data=previous_data[(previous_data.tx_date.astype(str)>=previous_start.isoformat())&(previous_data.tx_date.astype(str)<=previous_end.isoformat())]
                 previous_data=previous_data[previous_data.kind.isin(report_types)&previous_data.category.isin(picked_categories)&previous_data.account_id.isin(picked_accounts)] if not previous_data.empty else previous_data
                 if not previous_data.empty:
-                    previous_data=previous_data[previous_data.kind.isin(["Despesa","Inesperado"])]
+                    previous_data=previous_data[previous_data.kind == "Despesa"]
                 previous_totals=previous_data.groupby("category").amount.sum().to_dict() if not previous_data.empty else {}
                 current_totals=expense_categories.set_index("category").amount.to_dict()
                 growth_rows=[]
