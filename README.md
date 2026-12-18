@@ -16,15 +16,15 @@ Instalar e executar
 Requer Python 3.10 ou mais recente. Na pasta do projeto:
 Bash
 python -m venv .venv
-# Linux/macOS:
+Linux/macOS:
 source .venv/bin/activate
-# Windows PowerShell: .venv\Scripts\Activate.ps1
+Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 streamlit run app/main.py
 streamlit run main.py também funciona como atalho. Para desenvolver com dados descartáveis, copie .env.example, ajuste os caminhos para uma pasta de teste e carregue as variáveis antes de iniciar. Não use um banco real para testar operações destrutivas.
 Se já existe um financas.db, faça uma cópia de segurança antes de atualizar e configure MEU_FINANCEIRO_LEGACY_DB apontando para ele. Se o legado tem registros, configure MEU_FINANCEIRO_SETUP_TOKEN antes do primeiro cadastro: isso impede que alguém sem autorização reivindique os dados existentes. O primeiro usuário cadastrado torna-se proprietário do banco legado; novos usuários recebem bancos separados.
 O que o sistema oferece
-Cadastro e edição de receitas, despesas e gastos inesperados; busca, filtros por período/categoria/conta, ordenação, recorrência identificada, data futura e exclusão confirmada.
+Cadastro e edição de receitas e despesas; busca, filtros por período/categoria/conta, ordenação, recorrência identificada, data futura e exclusão confirmada.
 Contas editáveis com saldo inicial/atual, histórico, total disponível e transferência entre contas que não vira receita ou despesa.
 Orçamento mensal geral e por categoria, alertas de limite e metas de economia com prazo e progresso.
 Relatórios mensais, anuais ou por intervalo, gráficos Plotly, comparação de gastos por categoria e exportação CSV, Excel e PDF conforme os filtros escolhidos.
